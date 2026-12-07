@@ -1,5 +1,5 @@
-const CACHE = 'mi-panel-shell-v2';
-const ASSETS = ['./','./index.html','./site.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE = 'mi-panel-shell-v3';
+const ASSETS = ['./','./index.html','./site.js','./manifest.webmanifest','./panel-icon-v2.svg','./panel-icon-v2-192.png','./panel-icon-v2-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
