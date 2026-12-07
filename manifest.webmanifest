@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Mi Panel",
+  "short_name": "Mi Panel",
+  "description": "Panel personal de salud y gestión con datos almacenados en Google Sheets.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6faf9",
+  "theme_color": "#0f5f69",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
