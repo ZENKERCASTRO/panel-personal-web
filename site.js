@@ -2,6 +2,13 @@ const loading = document.getElementById('loading');
 const app = document.getElementById('app');
 const installButton = document.getElementById('install');
 let installPrompt = null;
+const section = new URLSearchParams(location.search).get('seccion');
+const target = new URL(app.dataset.src || app.src);
+if (['tasks','viajes','salud'].includes(section)) {
+  target.searchParams.set('seccion',section);
+  document.querySelector('.open-direct').href=target.href;
+}
+if(app.dataset.src || app.src!==target.href) app.src=target.href;
 
 app.addEventListener('load', () => {
   window.setTimeout(() => { loading.hidden = true; }, 250);
