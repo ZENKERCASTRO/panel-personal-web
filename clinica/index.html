@@ -4,16 +4,38 @@
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0d3b3d">
 <title>Clínica Barajas · Centro de control</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%3E%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2233%22%20fill%3D%22%232196f3%22%2F%3E%3Cg%20transform%3D%22translate(33%2027)%20scale(.9)%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200H99C85%2032%2096%2055%20140%2055V151H112V78L0%2016ZM0%2040L88%2089V151H29C51%20119%2043%2090%2014%2090H0Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
-<style>*{box-sizing:border-box}body{margin:0;background:#eef3f2;color:#0d3b3d;font:16px system-ui}iframe{display:block;width:100%;height:100vh;height:100dvh;border:0}main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;gap:14px;background:#eef3f2}main[hidden]{display:none}img{margin:auto}a{color:#006863;font-weight:600}</style></head>
+<style>*{box-sizing:border-box}body{margin:0;background:#eef3f2;color:#0d3b3d;font:16px system-ui}iframe{display:block;width:100%;height:100vh;height:100dvh;border:0}main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;gap:14px;background:#eef3f2}main[hidden]{display:none}img{margin:auto}a{color:#006863;font-weight:600}#entry{position:fixed;z-index:2;margin:0;padding:0;border:none;outline:none;border-radius:0;color:#0d3b3d;background:white;font:400 16px Inter,system-ui,sans-serif}#entry::placeholder{font-size:var(--hint);color:#5b6b6b;opacity:1}#entry:placeholder-shown::-webkit-search-cancel-button{display:none}</style></head>
 <body><main id="wait"><img alt="" width="48" height="48" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%3E%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2233%22%20fill%3D%22%232196f3%22%2F%3E%3Cg%20transform%3D%22translate(33%2027)%20scale(.9)%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200H99C85%2032%2096%2055%20140%2055V151H112V78L0%2016ZM0%2040L88%2089V151H29C51%20119%2043%2090%2014%2090H0Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><strong id="status">Abriendo el centro de control…</strong><a href="https://script.google.com/macros/s/AKfycbx4_28kGAHdPaQ_S3A2UGcn7ftnv5lJPDHKZZ8cCmsx_jZLojeQt9pQ2S7LCWbasF5a/exec">Abrir directamente en Google</a></main>
 <script>
 if(window===window.top){
  const frame=document.createElement('iframe');frame.title='Centro de control de Clínica Barajas';frame.allow='clipboard-write';frame.src=document.querySelector('a').href;
  const wait=document.getElementById('wait');
+
+ let app=null,origin='',used=false,live=false,target='',matched='';
+ const entry=document.createElement('input');entry.type='search';entry.autocomplete='off';entry.setAttribute('aria-label','Buscar acceso o número de paciente');entry.placeholder='Nº de paciente o nombre del acceso…';entry.id='entry';entry.hidden=true;document.body.append(entry);
+ function sync(done=false){if(app)app.postMessage({kind:'cb-query',value:entry.value,done},origin)}
+ entry.oninput=()=>sync();entry.onblur=()=>{if(!live)return;live=false;entry.hidden=true;sync(true)};
+ entry.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();entry.value='';sync()}
+  if(e.key==='/'&&!entry.value){e.preventDefault();return}
+  if(e.key==='Enter'&&entry.value.trim()){
+   e.preventDefault();const n=entry.value.trim();let url=/^[0-9]+$/.test(n)?'https://drive.google.com/drive/search?q='+n:(matched===entry.value?target:'');
+   if(url&&url.startsWith('https://'))window.open(url,'_blank','noopener,noreferrer');
+  }
+ };
+ window.addEventListener('message',e=>{
+  if(!app||e.source!==app||e.origin!==origin)return;
+  const data=e.data;
+  if(data?.kind==='cb-first'){matched=data.value;target=data.href;return}
+  if(data?.kind!=='cb-search-layout'||(used&&!live))return;
+  const {x,y,w,h}=data;if(![x,y,w,h].every(Number.isFinite)||w<1||h<1)return;
+  Object.assign(entry.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});entry.style.setProperty('--hint',Math.max(12,Math.min(16,w/19.4))+'px');
+  if(!used){used=true;live=true;entry.hidden=false;entry.focus({preventScroll:true});if(document.activeElement===entry)sync();else entry.onblur()}
+ });
  const timer=setTimeout(()=>{document.getElementById('status').textContent='Accede con la cuenta de la clínica para continuar.'},15000);
  window.addEventListener('message',e=>{
   if(e.data!=='cb-check-host'||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;
-  clearTimeout(timer);wait.hidden=true;frame.focus();e.source.postMessage('cb-host-ready',e.origin);
+  if(app)return;app=e.source;origin=e.origin;clearTimeout(timer);wait.hidden=true;e.source.postMessage('cb-host-ready',e.origin);
  });
  document.body.append(frame);
 }
