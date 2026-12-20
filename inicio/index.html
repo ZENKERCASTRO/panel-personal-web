@@ -20,7 +20,7 @@ a .icon:has([data-count=tasks]){border:0;background:#0f5f69}
 .row a{gap:12px;padding:9px 3px}.row .icon{width:32px;height:32px;border-radius:10px}.row .icon img{width:20px;height:20px}.row .icon.logo img{width:23px;height:23px}.row .icon.counted{margin-right:4px}
 section{border-top:3px solid var(--accent)}section h3{color:var(--accent)}section h3 span{border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,white);font-size:12px;color:var(--accent);padding:3px 8px;font-weight:600}
 @media(max-width:450px){.favorites .fav{min-height:137px;padding:16px 12px 12px}.fav .diagonal{right:9px}.fav .icon{width:43px;height:43px}.fav .icon .num{font-size:13px;min-width:25px;height:25px}}
-.brand .fzMark{display:block;width:78px;height:66px;padding:7px;background:white;border-radius:10px;object-fit:contain}@media(max-width:520px){.brand .fzMark{width:55px;height:47px;padding:5px;border-radius:7px}}@media(max-width:365px){.brand{font-size:14px;max-width:145px}}</style>
+.brand .fzMark{display:block;width:78px;height:66px;padding:7px;background:white;border-radius:10px;object-fit:contain}@media(max-width:520px){.brand .fzMark{width:55px;height:47px;padding:5px;border-radius:7px}}@media(max-width:365px){.brand{font-size:14px;max-width:145px}}#bp7{font-variant-numeric:tabular-nums;font-weight:600;color:#273e52;line-height:1.3;padding-top:5px}#bp7 em{display:block;color:#516574;font-size:11px;font-style:normal;font-weight:400}</style>
 <header><div class="wrap"><div class="line"><div class="brand"><img class="fzMark" alt="FZ" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20408%20338%22%20aria-label%3D%22Franz%20Zenker%22%3E%3Cpath%20fill%3D%22%23d40008%22%20d%3D%22M198%200h12v64h-12zM0%2093h195v53H66v41h129v56H66v95H0z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M22%2036h7v23h-7zM66%2036h7v23h-7zM110%2036h7v23h-7zM154%2036h7v23h-7zM246%2036h7v23h-7zM290%2036h7v23h-7zM334%2036h7v23h-7zM378%2036h7v23h-7zM209%2093h199v48L283%20286h125v52H190v-46l127-146H209z%22%2F%3E%3C%2Fsvg%3E"> Franz Zenker</div><div class="panelTime"><time id="today"></time><div id="clock" role="img"><div class="flip"><span id="hour"></span></div><div class="flip separator" aria-hidden="true">:</div><div class="flip"><span id="min"></span></div></div></div></div><div class="line"><h1>Mi panel</h1><div id="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" type="search" autocomplete="off" placeholder="Buscar enlaces, categorías o sitios" aria-label="Buscar enlaces, categorías o sitios"><kbd>/</kbd></div></div></div></header>
 <main><nav id="nav"></nav><p id="msg" role="status"></p><div id="view"></div><footer class="line"><span>Franz Zenker · v3.0 &nbsp; / &nbsp; <span id="state">Configuración local</span></span><div><button id="backup">Exportar</button> <button id="restore">Importar</button> <button id="sync">Vincular archivo</button><input type="file" id="file" accept=".json" hidden></div></footer></main>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><label>Nombre<input id="name" required maxlength="80"></label><label>Dirección HTTPS<input id="url" type="url" pattern="https://.+" required></label><label>Área<select id="group"></select></label><label><input id="favorite" type="checkbox"> Mostrar en favoritos</label><div class="line"><button type="button" id="del">Quitar</button><button type="button" id="cancel">Cancelar</button><button class="primary">Guardar</button></div></form></dialog>
@@ -85,13 +85,22 @@ let metrics={},ref='',timerID,frameF,fetching=false;
 try{metrics=JSON.parse(localStorage.getItem(cKey))||{}}catch{}
 function stampF(){return metrics.at?new Date(metrics.at).toLocaleString('es-ES',{timeZone:zone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}
 let syncState='';
+let pressureF, pressureDayF;
 function updateF(){
+ const bp=document.getElementById('bp7');
+ if(bp){
+  const value=pressureDayF===dayF(Date.now())?pressureF:undefined;
+  bp.textContent=value===null?'Sin tomas · 7 días':value?value+' mmHg':fetching?'Consultando…':'Media no disponible';
+  bp.title='Tensión media de los últimos 7 días';
+  if(value)el('em',bp,'Media de 7 días');
+ }
  const same=metrics.at && dayF(metrics.at)===dayF(Date.now());
  document.querySelectorAll('[data-count]').forEach(b=>{let k=b.dataset.count,val=metrics[k],ok=Number.isSafeInteger(val)&&same;b.textContent=ok?val:'—';b.classList.toggle('empty',!ok);b.classList.toggle('zero',ok&&val===0);b.title=ok?'Última consulta · '+stampF():'Dato no disponible'});
  if($('when'))$('when').textContent=fetching?'Actualizando…':syncState||(same?'Actualizado · '+stampF():'Sin datos');
 }
 function storeF(values){metrics=values;try{localStorage.setItem(cKey,JSON.stringify(values))}catch{}updateF()}
 function endF(ok){
+ if(!ok&&fetching&&pressureDayF!==dayF(Date.now())){pressureF=undefined}
  clearTimeout(timerID);frameF?.remove();fetching=false;
  syncState=ok?'':metrics.at&&dayF(metrics.at)===dayF(Date.now())?'Última consulta · '+stampF():'Sin conexión';
  $('resultF').textContent=ok?'Actualizado · '+stampF():'No se han podido consultar todos los datos. Abre el gestor y vuelve a actualizar.';updateF()
@@ -100,13 +109,15 @@ function syncF(){
  if(fetching)return;
  ref=crypto.randomUUID();fetching=true;updateF();$('resultF').textContent='Consultando…';
  frameF?.remove();frameF=el('iframe',document.body);frameF.hidden=true;frameF.title='Recuentos privados';frameF.src=counterURL+'?vista=totalesFZ&ref='+ref;
- timerID=setTimeout(()=>endF(false),55000)
+ timerID=setTimeout(()=>{pressureF=undefined;endF(false)},55000)
 }
 window.addEventListener('message',e=>{
  const d=e.data;
  if(!fetching||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)||d?.ref!==ref||d.type!=='fz-inicio-v2')return;
  if(!Number.isSafeInteger(d.at))return endF(false);
  let v={at:d.at};for(let k of ['tasks','mail','events','trips'])if(Number.isSafeInteger(d[k])&&d[k]>=0)v[k]=d[k];
+ pressureDayF=dayF(d.at);
+ pressureF=d.bp===null?null:Array.isArray(d.bp)&&d.bp.length===2&&d.bp.every(n=>Number.isSafeInteger(n)&&n>0&&n<1000)?d.bp.join('/'):undefined;
  if(Object.keys(v).length>1)storeF(v);
  endF(Object.keys(v).length===5)
 });
@@ -115,10 +126,10 @@ function favoritesF(v,fav){
  let top=el('div',v,'','line ftop');el('h2',top,'Favoritos');let ctl=el('div',top,'','line');el('span',ctl,'','when').id='when';btn(ctl,'Contadores',()=>{$('counts').showModal()},'manage');
  let box=el('div',v,'','favorites');
  fav.forEach(x=>{let a=link(box,x.u,'fav'),m=marks[x.n];symbol(a,x);libraryIcon(a,'arrow-up-right','#8498a8').className='diagonal';
- el('span',a,x.n);el('small',a,m?.[3]||groups[x.g])});updateF()
+ el('span',a,x.n);let sub=el('small',a,m?.[3]||groups[x.g]);if(x.n==='Salud')sub.id='bp7'});updateF()
 }
 $('authorize').href='https://zenkercastro.github.io/panel-personal-web/?v=5';
-$('refreshF').onclick=syncF;$('forgetF').onclick=()=>{clearTimeout(timerID);frameF?.remove();fetching=false;storeF({});$('counts').close()};$('closeF').onclick=()=>$('counts').close();
+$('refreshF').onclick=syncF;$('forgetF').onclick=()=>{clearTimeout(timerID);frameF?.remove();fetching=false;pressureF=undefined;storeF({});$('counts').close()};$('closeF').onclick=()=>$('counts').close();
 setInterval(()=>{updateF();if(!document.hidden)syncF()},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateF();date();if(!metrics.at||Date.now()-metrics.at>=180000)syncF()}});
 setTimeout(syncF,100);
