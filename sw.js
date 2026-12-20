@@ -1,4 +1,4 @@
-const CACHE = 'mi-panel-shell-v3';
+const CACHE = 'mi-panel-shell-v4';
 const ASSETS = ['./','./index.html','./site.js','./manifest.webmanifest','./panel-icon-v2.svg','./panel-icon-v2-192.png','./panel-icon-v2-512.png'];
 
 self.addEventListener('install', event => {
@@ -7,7 +7,7 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('mi-panel-shell-') && key !== CACHE).map(key => caches.delete(key)))));
   self.clients.claim();
 });
 
